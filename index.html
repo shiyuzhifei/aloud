@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aloud — read any text at your own pace</title>
+<meta name="description" content="Paste school text or send a selection from any page. Aloud reads it out, follows along word by word, and keeps the reading settings local.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📖</text></svg>">
+<style>
+  :root{
+    --paper:#fbf8f1; --ink:#1e1b16; --dim:#6d6558; --line:#e6dfd0; --card:#fffdf8;
+    --accent:#1f6f5c; --accent2:#14503f; --warn:#b4451f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink)}
+  body{font:17px/1.65 ui-sans-serif,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans SC",sans-serif;padding-bottom:70px}
+  body.night{--paper:#11151c;--card:#182029;--ink:#e8edf3;--dim:#9aa6b4;--line:#2a3542}
+  body.contrast{--paper:#000;--card:#000;--ink:#fff;--dim:#ddd;--line:#666}
+  .wrap{max-width:1040px;margin:0 auto;padding:32px 20px 40px}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  h1{font-size:28px;margin:0;letter-spacing:-.4px}
+  h1 em{font-style:normal;color:var(--accent)}
+  .badge{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .tagline{color:var(--dim);margin:8px 0 22px;max-width:760px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  textarea{width:100%;min-height:150px;resize:vertical;font:inherit;line-height:1.6;color:inherit;background:transparent;border:1px solid var(--line);border-radius:10px;padding:12px}
+  textarea:focus{outline:none;border-color:var(--accent)}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+  button{font:600 14px/1 inherit;cursor:pointer;border-radius:10px;padding:10px 15px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  body.night button{background:#1c2630;color:var(--ink)}
+  body.contrast button{background:#000;color:#fff;border-color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:var(--accent2)}
+  button:focus-visible{outline:3px solid #7bb9ec;outline-offset:2px}
+  label.ctl{font-size:13px;color:var(--dim);display:flex;align-items:center;gap:7px}
+  input[type=range]{accent-color:var(--accent)}
+  select{font:inherit;padding:8px 10px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);max-width:230px}
+  body.night select{background:#1c2630;color:var(--ink)}
+  .reader{font-size:20px;line-height:1.9;letter-spacing:.01em;padding:16px 18px;border-radius:12px;background:var(--card);border:1px solid var(--line);max-height:52vh;overflow:auto;white-space:pre-wrap}
+  body.dyslexia .reader{font-family: ui-monospace, "Courier New", monospace; letter-spacing:.04em; word-spacing:.12em}
+  .reader .sent{display:inline;border-radius:4px}
+  .reader .now{background:rgba(31,111,92,.16);box-shadow:0 0 0 2px rgba(31,111,92,.16)}
+  body.night .reader .now{background:rgba(90,200,170,.22)}
+  body.contrast .reader .now{background:#333;box-shadow:0 0 0 2px #fff}
+  .reader .word{background:var(--accent);color:#fff;border-radius:3px;padding:0 1px}
+  .status{font-size:13px;color:var(--dim);margin-top:8px;min-height:18px}
+  .bm{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .bm code{background:#f0ece1;border-radius:8px;padding:7px 10px;font-size:12px;word-break:break-all}
+  body.night .bm code{background:#1a232d}
+  body.contrast .bm code{background:#111}
+  .step{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+  details summary{cursor:pointer;color:var(--dim)}
+  .hint{color:var(--dim);font-size:13px;line-height:1.7}
+  footer{color:var(--dim);font-size:12.5px;line-height:1.8;margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Aloud<em>.</em></h1>
+    <span class="badge">reads in your browser · nothing uploaded</span>
+  </header>
+  <p class="tagline">Paste any text, or send a selection from another page. Aloud reads it out, keeps your place word by word, and lets you set the page the way you need it.</p>
+
+  <section class="card">
+    <label for="src" class="hint">Text to read</label>
+    <textarea id="src" placeholder="Paste a paragraph, a worksheet, an article…"></textarea>
+    <div class="toolbar">
+      <button id="play" class="primary">▶ Read aloud</button>
+      <button id="pause">⏸ Pause</button>
+      <button id="stop">■ Stop</button>
+      <span style="flex:1"></span>
+      <label class="ctl">Speed <input id="rate" type="range" min="0.6" max="1.6" step="0.05" value="0.95"><span id="rateOut">0.95×</span></label>
+      <label class="ctl">Voice <select id="voice"></select></label>
+      <label class="ctl"><input id="follow" type="checkbox" checked> Follow along</label>
+    </div>
+    <div class="status" id="status" aria-live="polite">Ready.</div>
+  </section>
+
+  <section class="card">
+    <div class="step">
+      <label class="ctl">Text size <button id="smaller" aria-label="smaller text">A−</button><button id="bigger" aria-label="bigger text">A+</button></label>
+      <label class="ctl">Page <select id="theme">
+        <option value="paper">Warm paper</option>
+        <option value="night">Night</option>
+        <option value="contrast">High contrast</option>
+      </select></label>
+      <label class="ctl"><input id="dys" type="checkbox"> Wider letter spacing</label>
+    </div>
+    <div class="reader" id="reader" aria-label="The text being read">Paste something above and press Read aloud. The current sentence is tinted; the current word is marked.</div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Send text from another page — the bookmarklet</summary>
+      <p class="hint">Drag this link to your bookmarks bar (or copy the address). Select text on any page, click the bookmark, and Aloud opens here with that text. It only sends the selection; nothing else from the page is read.</p>
+      <div class="bm"><code id="bmCode"></code><button id="copyBm">Copy</button></div>
+    </details>
+    <p class="hint" style="margin-top:14px">Shortcuts: <b>Space</b> read or pause · <b>Esc</b> stop. Works with screen readers and the keyboard.</p>
+  </section>
+
+  <footer>
+    <b>How it reads.</b> The browser's own speech synthesiser does the speaking. The text is split into sentences so it can mark the current one, and word boundaries are highlighted as they are spoken. Everything stays on this page; there is no server and no account.
+    <br><b>What it cannot do.</b> Voices depend on your browser and system; a few need a network connection to download the first time. Scanned or photographed pages need their text extracted first.
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s) => document.querySelector(s);
+  const synth = window.speechSynthesis;
+  const src = $("#src"), reader = $("#reader"), status = $("#status");
+  let sentences = [], current = -1, paused = false, speakWords = [];
+
+  function setStatus(t) { status.textContent = t; }
+
+  function splitSentences(text) {
+    return (text.replace(/\s+/g, " ").match(/[^.!?。！？]+[.!?。！？]*\s*/g) || [text]).map(s => s.trim()).filter(Boolean);
+  }
+
+  function render() {
+    const text = src.value.trim();
+    sentences = splitSentences(text);
+    reader.innerHTML = sentences.map((s, i) =>
+      `<span class="sent" data-i="${i}">${escapeHtml(s)} </span>`).join("");
+    current = -1;
+  }
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+  function markSentence(i) {
+    reader.querySelectorAll(".sent.now").forEach(e => e.classList.remove("now"));
+    const el = reader.querySelector(`.sent[data-i="${i}"]`);
+    if (el) {
+      el.classList.add("now");
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  function highlightWord(sentIndex, charIndex) {
+    const el = reader.querySelector(`.sent[data-i="${sentIndex}"]`);
+    if (!el) return;
+    const text = el.textContent;
+    const m = text.slice(charIndex).match(/^\s*\S+/);
+    if (!m) return;
+    const start = charIndex + m[0].indexOf(m[0].trim());
+    const end = start + m[0].trim().length;
+    el.innerHTML = escapeHtml(text.slice(0, start)) + `<span class="word">` + escapeHtml(text.slice(start, end)) + `</span>` + escapeHtml(text.slice(end));
+  }
+
+  function speakFrom(i) {
+    if (!sentences.length) { setStatus("Nothing to read yet."); return; }
+    if (i >= sentences.length) { setStatus("Finished."); current = -1; return; }
+    current = i;
+    markSentence(i);
+    const u = new SpeechSynthesisUtterance(sentences[i]);
+    const voices = synth.getVoices();
+    const chosen = voices.find(v => v.name === $("#voice").value);
+    if (chosen) u.voice = chosen;
+    u.rate = parseFloat($("#rate").value);
+    u.onboundary = (e) => { if (e.name === "word" && $("#follow").checked) highlightWord(i, e.charIndex); };
+    u.onend = () => { if (!paused) speakFrom(i + 1); };
+    u.onerror = (e) => { setStatus("Voice error: " + e.error); };
+    synth.speak(u);
+    setStatus(`Reading ${i + 1} of ${sentences.length}…`);
+  }
+
+  function start() {
+    if (!src.value.trim()) { src.focus(); setStatus("Paste text first."); return; }
+    if (!sentences.length || reader.dataset.text !== src.value) { render(); reader.dataset.text = src.value; }
+    synth.cancel(); paused = false;
+    const from = current >= 0 && current < sentences.length ? current : 0;
+    speakFrom(from);
+  }
+
+  function pause() {
+    if (synth.speaking && !synth.paused) { synth.pause(); paused = true; setStatus("Paused."); }
+    else if (synth.paused) { synth.resume(); paused = false; setStatus("Reading…"); }
+  }
+
+  function stop() {
+    synth.cancel(); paused = false; current = -1; setStatus("Stopped.");
+    reader.querySelectorAll(".sent.now").forEach(e => e.classList.remove("now"));
+  }
+
+  function voices() {
+    const v = synth.getVoices();
+    const sel = $("#voice");
+    const prev = sel.value;
+    sel.innerHTML = v.map(x => `<option value="${escapeHtml(x.name)}">${escapeHtml(x.name)} (${x.lang})</option>`).join("");
+    if (!prev && v.length) {
+      const lang = (navigator.language || "en-US").toLowerCase();
+      const pick = v.find(x => x.lang.toLowerCase() === lang)
+        || v.find(x => x.lang.toLowerCase().startsWith(lang.slice(0, 2)))
+        || v.find(x => /^en/i.test(x.lang))
+        || v[0];
+      if (pick) sel.value = pick.name;
+    } else if (prev) sel.value = prev;
+  }
+  if (synth) { voices(); synth.onvoiceschanged = voices; }
+
+  $("#play").onclick = start;
+  $("#pause").onclick = pause;
+  $("#stop").onclick = stop;
+  $("#rate").oninput = (e) => { $("#rateOut").textContent = parseFloat(e.target.value).toFixed(2) + "×"; if (synth.speaking) { const r = parseFloat(e.target.value); /* applies to next sentence */ } };
+  // reading preferences survive a reload
+  const PREFS_KEY = "aloud.prefs.v1";
+  function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch { return {}; } }
+  function savePrefs(patch) { try { localStorage.setItem(PREFS_KEY, JSON.stringify({ ...loadPrefs(), ...patch })); } catch {} }
+  const prefs = loadPrefs();
+  if (prefs.theme) {
+    $("#theme").value = prefs.theme;
+    document.body.classList.remove("night", "contrast");
+    if (prefs.theme === "night") document.body.classList.add("night");
+    if (prefs.theme === "contrast") document.body.classList.add("contrast");
+  }
+  if (prefs.size) reader.style.fontSize = prefs.size + "px";
+  if (prefs.dys) { $("#dys").checked = true; document.body.classList.add("dyslexia"); }
+  if (prefs.rate) { $("#rate").value = prefs.rate; $("#rateOut").textContent = parseFloat(prefs.rate).toFixed(2) + "×"; }
+
+  $("#smaller").onclick = () => { const s = parseFloat(getComputedStyle(reader).fontSize); const n = Math.max(14, s - 2); reader.style.fontSize = n + "px"; savePrefs({ size: n }); };
+  $("#bigger").onclick = () => { const s = parseFloat(getComputedStyle(reader).fontSize); const n = Math.min(40, s + 2); reader.style.fontSize = n + "px"; savePrefs({ size: n }); };
+  $("#theme").onchange = (e) => {
+    document.body.classList.remove("night", "contrast");
+    if (e.target.value === "night") document.body.classList.add("night");
+    if (e.target.value === "contrast") document.body.classList.add("contrast");
+    savePrefs({ theme: e.target.value });
+  };
+  $("#dys").onchange = (e) => { document.body.classList.toggle("dyslexia", e.target.checked); savePrefs({ dys: e.target.checked }); };
+  $("#rate").addEventListener("input", (e) => savePrefs({ rate: e.target.value }));
+  document.addEventListener("keydown", (e) => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "textarea" || tag === "input" || tag === "select") return;
+    if (e.code === "Space") { e.preventDefault(); if (synth.speaking && !synth.paused) pause(); else if (current >= 0) pause(); else start(); }
+    if (e.key === "Escape") stop();
+  });
+
+  src.addEventListener("input", () => { reader.dataset.text = ""; });
+
+  // bookmarklet
+  const base = location.origin + location.pathname;
+  const bm = `javascript:(()=>{const t=(window.getSelection()||"").toString().trim();if(!t)return;location.href=${JSON.stringify(base)}+"#"+encodeURIComponent(btoa(unescape(encodeURIComponent(t.slice(0,12000)))))})();`;
+  $("#bmCode").textContent = bm;
+  $("#copyBm").onclick = async () => { try { await navigator.clipboard.writeText(bm); $("#copyBm").textContent = "Copied"; setTimeout(() => $("#copyBm").textContent = "Copy", 1500); } catch {} };
+
+  // incoming text via hash
+  if (location.hash.length > 1) {
+    try {
+      const t = decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(1)))));
+      if (t) { src.value = t; render(); reader.dataset.text = t; setStatus("Text received. Press Read aloud."); }
+    } catch {}
+  }
+})();
+</script>
+</body>
+</html>
